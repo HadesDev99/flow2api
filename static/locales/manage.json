@@ -517,7 +517,10 @@
     "复制命令": "复制命令",
     "命令已复制": "命令已复制",
     "正在检测运行环境...": "正在检测运行环境...",
-    "关闭": "关闭"
+    "关闭": "关闭",
+    "1. 打开 Chrome": "1. 打开 Chrome",
+    "2. 登录 Google": "2. 登录 Google",
+    "3. 保存账号": "3. 保存账号"
   },
   "en": {
     "管理控制台 - Flow2API": "Admin Console - Flow2API",
@@ -1037,7 +1040,10 @@
     "复制命令": "Copy command",
     "命令已复制": "Command copied",
     "正在检测运行环境...": "Checking runtime environment...",
-    "关闭": "Close"
+    "关闭": "Close",
+    "1. 打开 Chrome": "1. Open Chrome",
+    "2. 登录 Google": "2. Sign in Google",
+    "3. 保存账号": "3. Save account"
   },
   "vi": {
     "管理控制台 - Flow2API": "Bảng điều khiển Quản trị - Flow2API",
@@ -1557,6 +1563,9 @@
     "复制命令": "Sao chép lệnh",
     "命令已复制": "Đã sao chép lệnh",
     "正在检测运行环境...": "Đang kiểm tra môi trường chạy...",
-    "关闭": "Đóng"
+    "关闭": "Đóng",
+    "1. 打开 Chrome": "1. Mở Chrome",
+    "2. 登录 Google": "2. Đăng nhập Google",
+    "3. 保存账号": "3. Lưu tài khoản"
   }
 }

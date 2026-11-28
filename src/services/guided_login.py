@@ -375,12 +375,18 @@ class GuidedLoginManager:
                 "当前环境不支持直接打开桌面 Chrome，请使用本地引导登录脚本"
             )
 
+        for active_id, active_session in list(self._sessions.items()):
+            if active_session.get("status") in {"starting", "waiting_login"}:
+                await self.cancel_session(active_id)
+
         session_id = uuid.uuid4().hex[:12]
         self._sessions[session_id] = {
             "session_id": session_id,
             "status": "starting",
             "message": "正在启动临时 Chrome...",
             "email": None,
+            "credits": None,
+            "project_id": None,
             "updated": False,
             "error": None,
             "cancelled": False,
@@ -435,6 +441,7 @@ class GuidedLoginManager:
                 f"--remote-debugging-port={port}",
                 "--remote-allow-origins=*",
                 f"--user-data-dir={profile_dir}",
+                "--window-size=1100,820",
                 "--no-first-run",
                 "--no-default-browser-check",
                 FLOW_PROJECTS_URL,
@@ -511,7 +518,7 @@ class GuidedLoginManager:
             cookies_json = json.dumps(
                 captured_cookies, ensure_ascii=False, separators=(",", ":")
             )
-            saved_email, updated = await self._persist_cookies(
+            saved_email, updated, credits, project_id = await self._persist_cookies(
                 token_manager=token_manager,
                 concurrency_manager=concurrency_manager,
                 cookies_json=cookies_json,
@@ -520,6 +527,8 @@ class GuidedLoginManager:
             )
             session["status"] = "succeeded"
             session["email"] = saved_email
+            session["credits"] = credits
+            session["project_id"] = project_id
             session["updated"] = updated
             session["message"] = (
                 f"Token updated for {saved_email}"
@@ -551,7 +560,7 @@ class GuidedLoginManager:
         cookies_json: str,
         login_account: Optional[str],
         remark: Optional[str],
-    ) -> Tuple[str, bool]:
+    ) -> Tuple[str, bool, Optional[int], Optional[str]]:
         normalized_hint = str(login_account or "").strip().lower() or None
         try:
             new_token = await token_manager.add_token(
@@ -569,7 +578,12 @@ class GuidedLoginManager:
                     image_concurrency=new_token.image_concurrency,
                     video_concurrency=new_token.video_concurrency,
                 )
-            return new_token.email, False
+            return (
+                new_token.email,
+                False,
+                getattr(new_token, "credits", None),
+                getattr(new_token, "current_project_id", None),
+            )
         except ValueError as exc:
             detail = str(exc)
             match = re.search(r"([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})", detail)
@@ -609,15 +623,20 @@ class GuidedLoginManager:
                 login_account=existing_email,
             )
             await token_manager.mark_cookie_validated(existing.id, existing_email)
-            if concurrency_manager:
-                updated_token = await token_manager.get_token(existing.id)
-                if updated_token:
-                    await concurrency_manager.reset_token(
-                        existing.id,
-                        image_concurrency=updated_token.image_concurrency,
-                        video_concurrency=updated_token.video_concurrency,
-                    )
-            return existing_email, True
+            updated_token = await token_manager.get_token(existing.id)
+            if concurrency_manager and updated_token:
+                await concurrency_manager.reset_token(
+                    existing.id,
+                    image_concurrency=updated_token.image_concurrency,
+                    video_concurrency=updated_token.video_concurrency,
+                )
+            target_token = updated_token or existing
+            return (
+                existing_email,
+                True,
+                getattr(target_token, "credits", None),
+                getattr(target_token, "current_project_id", None),
+            )
 
 
 guided_login_manager = GuidedLoginManager()

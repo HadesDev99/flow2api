@@ -35,7 +35,19 @@
 - **Docker & Docker Compose** (khuyên dùng) hoặc **Python 3.11 / 3.12**
 - **Google Chrome** trên máy (nếu dùng tính năng Guided Google Login)
 
-### Cách 1: Chạy bằng Docker (Khuyên dùng)
+### Cách 1: Chạy trực tiếp trên máy bằng `./start_local.sh` (Khuyên dùng cho macOS/Desktop)
+
+Chế độ này cho phép bấm nút **Đăng nhập Google** và mở thẳng Chrome ngay trong cổng quản trị web (`http://localhost:38000`) chỉ với 1 click:
+
+```bash
+git clone https://github.com/HadesDev99/flow2api.git
+cd flow2api
+./start_local.sh
+```
+
+*(Script tự tạo `.venv` Python 3.11, cài thư viện, tạo `config/setting.toml` và chạy server tại `http://localhost:38000`.)*
+
+### Cách 2: Chạy bằng Docker
 
 ```bash
 git clone https://github.com/HadesDev99/flow2api.git
@@ -52,23 +64,6 @@ Xem log:
 docker compose -f docker-compose.local.yml logs -f
 ```
 
-### Cách 2: Chạy trực tiếp trên máy (Native macOS / Linux)
-
-> Lưu ý: Một số thư viện trong `requirements.txt` tương thích tốt nhất với Python 3.11 hoặc 3.12.
-
-```bash
-git clone https://github.com/HadesDev99/flow2api.git
-cd flow2api
-cp config/setting_example.toml config/setting.toml
-
-python3.11 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-
-# Chạy trên cổng 38000 (hoặc bỏ PORT= để dùng cổng mặc định 8000 trong setting.toml)
-PORT=38000 python main.py
-```
-
 ### Truy cập lần đầu
 - **Trang quản trị:** `http://localhost:38000`
   - Tài khoản mặc định: `admin` / `admin` (hãy đổi mật khẩu ngay sau khi đăng nhập)
@@ -80,8 +75,11 @@ PORT=38000 python main.py
 
 ## 🔐 Thêm tài khoản bằng Guided Google Login
 
-### Khi chạy Docker
-Do container Docker không tự bật cửa sổ Chrome lên màn hình máy tính được, bạn chỉ cần chạy 1 lệnh trên Terminal máy host (không cần cài thêm bất kỳ thư viện nào, chỉ dùng Python stdlib có sẵn):
+### Khi chạy trực tiếp bằng `./start_local.sh` (hoặc Python Native)
+Trong trang quản trị `http://localhost:38000` → bấm nút **Đăng nhập Google** → bấm **Mở Chrome đăng nhập Google** để thực hiện trọn vẹn ngay trên cổng quản trị web.
+
+### Khi chạy trong Docker
+Do container Docker không tự bật cửa sổ Chrome lên màn hình máy tính được, bạn chỉ cần chạy 1 lệnh trên Terminal máy host (không cần cài thêm thư viện nào, chỉ dùng Python stdlib có sẵn):
 
 ```bash
 python3 scripts/guided_google_login.py
