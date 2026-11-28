@@ -1019,6 +1019,8 @@
 
         let allTokens=[];
         let proxyTestResultState=null;
+        let guidedLoginSessionId=null;
+        let guidedLoginPollTimer=null;
         const $=(id)=>document.getElementById(id),
         apiRequest=async(url,opts={})=>{const headers={...I18n.headers(),...opts.headers};if(!headers['Content-Type'])headers['Content-Type']='application/json';const r=await fetch(url,{credentials:'include',...opts,headers});return r.status===401?(location.href='/login',null):r},
         loadStats=async()=>{try{const r=await apiRequest('/api/stats');if(!r)return;const d=await r.json();I18n.setRawText($('statTotal'), d.total_tokens||0);I18n.setRawText($('statActive'), d.active_tokens||0);I18n.setRawText($('statImages'), (d.today_images||0)+'/'+(d.total_images||0));I18n.setRawText($('statVideos'), (d.today_videos||0)+'/'+(d.total_videos||0));I18n.setRawText($('statErrors'), (d.today_errors||0)+'/'+(d.total_errors||0))}catch(e){console.error(I18n.t("加载统计失败:"),e)}},
@@ -1052,8 +1054,6 @@
         closeSora2Modal=()=>{$('sora2Modal').classList.add('hidden');$('sora2TokenId').value='';$('sora2InviteCode').value=''},
         openImportModal=()=>{$('importModal').classList.remove('hidden');$('importFile').value=''},
         closeImportModal=()=>{$('importModal').classList.add('hidden');$('importFile').value=''},
-        guidedLoginSessionId=null,
-        guidedLoginPollTimer=null,
         stopGuidedLoginPolling=()=>{if(guidedLoginPollTimer){clearInterval(guidedLoginPollTimer);guidedLoginPollTimer=null}},
         setGuidedLoginStep=(stepIdx)=>{$('guidedLoginStepsBox').classList.remove('hidden');[1,2,3].forEach(idx=>{const el=$(`guidedStep${idx}`);el.classList.remove('border-indigo-500','bg-indigo-50','text-indigo-700','border-green-500','bg-green-50','text-green-700','border-border','bg-muted/40','text-muted-foreground');if(stepIdx===4||idx<stepIdx){el.classList.add('border-green-500','bg-green-50','text-green-700')}else if(idx===stepIdx){el.classList.add('border-indigo-500','bg-indigo-50','text-indigo-700')}else{el.classList.add('border-border','bg-muted/40','text-muted-foreground')}})},
         setGuidedLoginStatus=(msg,type='info',spinning=false)=>{const box=$('guidedLoginStatusBox'),text=$('guidedLoginStatusText'),spinner=$('guidedLoginSpinner');box.classList.remove('hidden','border-blue-200','bg-blue-50','text-blue-800','border-green-200','bg-green-50','text-green-800','border-red-200','bg-red-50','text-red-800');if(type==='success'){box.classList.add('border-green-200','bg-green-50','text-green-800')}else if(type==='error'){box.classList.add('border-red-200','bg-red-50','text-red-800')}else{box.classList.add('border-blue-200','bg-blue-50','text-blue-800')}spinner.classList.toggle('hidden',!spinning);I18n.setMessage(text,msg)},
