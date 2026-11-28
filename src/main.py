@@ -23,6 +23,7 @@ from .services.load_balancer import LoadBalancer
 from .services.concurrency_manager import ConcurrencyManager
 from .services.generation_handler import GenerationHandler
 from .api import routes, admin
+from .services.guided_login import guided_login_manager
 
 
 _LOCAL_NO_PROXY_HOSTS = ("127.0.0.1", "localhost", "::1")
@@ -367,6 +368,28 @@ async def test_page(request: Request):
     if test_file.exists():
         return _static_page_response(test_file)
     return HTMLResponse(content="<h1>Test Page Not Found</h1>", status_code=404)
+
+
+@app.get("/guided-login/{session_id}", response_class=HTMLResponse)
+async def guided_login_viewer_page(session_id: str, request: Request):
+    """Interactive browser stream viewer for guided Google Flow login."""
+    token = request.query_params.get("token", "")
+    if not guided_login_manager.verify_session_token(session_id, token):
+        return HTMLResponse(
+            content=(
+                "<!doctype html><html lang='vi'><head><meta charset='utf-8'>"
+                "<title>Flow2API</title></head><body style='font-family:sans-serif;"
+                "background:#0f1117;color:#e5e7eb;display:flex;align-items:center;"
+                "justify-content:center;min-height:100vh;margin:0'>"
+                "<div style='text-align:center;padding:24px'><h2>Link đăng nhập không hợp lệ hoặc đã hết hạn</h2>"
+                "<p style='color:#9ca3af'>Vui lòng quay lại Admin Portal để tạo link mới.</p></div></body></html>"
+            ),
+            status_code=404,
+        )
+    viewer_file = static_path / "guided_login.html"
+    if viewer_file.exists():
+        return _static_page_response(viewer_file)
+    return HTMLResponse(content="<h1>Guided Login Viewer Not Found</h1>", status_code=404)
 
 
 @app.get("/metrics")

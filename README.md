@@ -76,7 +76,8 @@ docker compose -f docker-compose.local.yml logs -f
 ## 🔐 Thêm tài khoản bằng Guided Google Login
 
 ### Khi chạy trực tiếp bằng `./start_local.sh` (hoặc Python Native)
-Trong trang quản trị `http://localhost:38000` → bấm nút **Đăng nhập Google** → bấm **Mở Chrome đăng nhập Google** để thực hiện trọn vẹn ngay trên cổng quản trị web.
+Trong trang quản trị `http://localhost:38000` → bấm nút **Đăng nhập Google** → **Tạo link đăng nhập Google**.
+Hệ thống sẽ tạo ra một đường link riêng (`/guided-login/<session_id>?token=...`) để bạn mở trên **bất kỳ trình duyệt nào bạn muốn** (Safari, Arc, Firefox, Chrome...) và đăng nhập trực tiếp qua giao diện stream; hoặc bạn có thể bỏ tick chế độ chạy ẩn để mở trực tiếp cửa sổ Chrome trên máy.
 
 ### Khi chạy trong Docker
 Do container Docker không tự bật cửa sổ Chrome lên màn hình máy tính được, bạn chỉ cần chạy 1 lệnh trên Terminal máy host (không cần cài thêm thư viện nào, chỉ dùng Python stdlib có sẵn):

@@ -12,8 +12,11 @@ import pytest
 from fastapi import FastAPI
 
 from src.api import admin
+from src.main import app as main_app
 from src.services.browser_cookie_utils import validate_flow_cookie_storage
 from src.services.guided_login import (
+    CDPPageBridge,
+    GuidedLoginManager,
     SimpleCDPClient,
     allocate_ephemeral_port,
     detect_chrome_binary,
@@ -112,7 +115,118 @@ def test_guided_login_endpoints():
             missing = await client.get("/api/tokens/guided-login/status/nonexistent")
             assert missing.status_code == 404
 
+            from unittest.mock import AsyncMock, patch
+
+            with patch.object(
+                admin.guided_login_manager,
+                "start_session",
+                new=AsyncMock(
+                    return_value={
+                        "session_id": "abc123",
+                        "status": "starting",
+                        "login_url": "/guided-login/abc123?token=t",
+                    }
+                ),
+            ):
+                started = await client.post(
+                    "/api/tokens/guided-login/start",
+                    json={"headless": True, "timeout": 120},
+                )
+                assert started.status_code == 200
+                assert started.json()["login_url"] == "/guided-login/abc123?token=t"
+
     asyncio.run(check())
+
+
+def test_verify_session_token_and_viewer_route_auth():
+    manager = GuidedLoginManager()
+    manager._secrets["sess1"] = "secret-abc"
+    assert manager.verify_session_token("sess1", "secret-abc") is True
+    assert manager.verify_session_token("sess1", "wrong") is False
+    assert manager.verify_session_token("unknown", "secret-abc") is False
+
+    async def check():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=main_app), base_url="http://localhost"
+        ) as client:
+            res = await client.get("/guided-login/nonexistent?token=bad")
+            assert res.status_code == 404
+
+    asyncio.run(check())
+
+
+def test_cdp_page_bridge_screencast_and_input_against_headless_chrome():
+    chrome = detect_chrome_binary()
+    if not chrome:
+        pytest.skip("Local Google Chrome binary not found")
+
+    profile_dir = tempfile.mkdtemp(prefix="flow2api-bridge-test-")
+    port = allocate_ephemeral_port()
+    proc = subprocess.Popen(
+        [
+            chrome,
+            "--headless=new",
+            "--disable-gpu",
+            f"--remote-debugging-port={port}",
+            "--remote-allow-origins=*",
+            f"--user-data-dir={profile_dir}",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "about:blank",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+    async def run_bridge_check():
+        page_ws = None
+        deadline = time.monotonic() + 10.0
+        while time.monotonic() < deadline:
+            try:
+                targets = _http_get_json(f"http://127.0.0.1:{port}/json/list")
+                for t in targets:
+                    if t.get("type") == "page" and t.get("webSocketDebuggerUrl"):
+                        page_ws = t["webSocketDebuggerUrl"]
+                        break
+                if page_ws:
+                    break
+            except Exception:
+                await asyncio.sleep(0.25)
+        assert page_ws
+
+        frames = []
+
+        async def on_frame(frame):
+            frames.append(frame)
+
+        bridge = CDPPageBridge(page_ws, on_frame=on_frame)
+        try:
+            await bridge.start()
+            await bridge.handle_client_action(
+                {"type": "mouse", "event": "mousePressed", "x": 50, "y": 50, "button": "left"}
+            )
+            await bridge.handle_client_action(
+                {"type": "mouse", "event": "mouseReleased", "x": 50, "y": 50, "button": "left"}
+            )
+            wait_until = time.monotonic() + 5.0
+            while not frames and time.monotonic() < wait_until:
+                await asyncio.sleep(0.1)
+            assert len(frames) >= 1
+            assert frames[0]["type"] == "frame"
+            assert len(frames[0]["data"]) > 100
+        finally:
+            await bridge.close()
+
+    try:
+        asyncio.run(run_bridge_check())
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        shutil.rmtree(profile_dir, ignore_errors=True)
 
 
 def test_simple_cdp_client_against_headless_chrome():

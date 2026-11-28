@@ -6,7 +6,16 @@ import importlib
 import sys
 import json
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Header, Request, Response
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Header,
+    Request,
+    Response,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from typing import Optional, List, Dict, Any, Literal
@@ -863,6 +872,15 @@ class ImportTokensRequest(BaseModel):
 
     tokens: List[ImportTokenItem] = Field(min_length=1, max_length=100)
 
+    @model_validator(mode="after")
+    def validate_unique_accounts(self):
+        identities = [
+            item.login_account for item in self.tokens if item.login_account
+        ]
+        if len(identities) != len(set(identities)):
+            raise ValueError("duplicate login_account entries are not allowed")
+        return self
+
 
 class GuidedLoginStartRequest(BaseModel):
     """Guided Google Flow login session parameters."""
@@ -870,6 +888,7 @@ class GuidedLoginStartRequest(BaseModel):
     login_account: Optional[str] = Field(default=None, max_length=254)
     remark: Optional[str] = Field(default=None, max_length=255)
     timeout: int = Field(default=300, ge=30, le=900)
+    headless: bool = True
 
     @field_validator("login_account")
     @classmethod
@@ -882,15 +901,6 @@ class GuidedLoginStartRequest(BaseModel):
         if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", normalized):
             raise ValueError("login_account must be a valid email address")
         return normalized
-
-    @model_validator(mode="after")
-    def validate_unique_accounts(self):
-        identities = [
-            item.login_account for item in self.tokens if item.login_account
-        ]
-        if len(identities) != len(set(identities)):
-            raise ValueError("duplicate login_account entries are not allowed")
-        return self
 
 
 class TokenRefreshConfigRequest(BaseModel):
@@ -1184,6 +1194,7 @@ async def start_guided_login(
             login_account=request.login_account,
             remark=request.remark,
             timeout=request.timeout,
+            headless=request.headless,
         )
         return {"success": True, **session}
     except ValueError as e:
@@ -1212,6 +1223,27 @@ async def cancel_guided_login(
     if not cancelled:
         raise HTTPException(status_code=404, detail="引导登录会话不存在")
     return {"success": True, "message": "已取消引导登录"}
+
+
+@router.websocket("/api/tokens/guided-login/ws/{session_id}")
+async def guided_login_websocket(websocket: WebSocket, session_id: str):
+    """Stream live CDP screencast frames and forward input from any browser."""
+    token = websocket.query_params.get("token", "")
+    if not guided_login_manager.verify_session_token(session_id, token):
+        await websocket.close(code=4403)
+        return
+    await websocket.accept()
+    await guided_login_manager.attach_viewer(session_id, websocket)
+    try:
+        while True:
+            msg = await websocket.receive_json()
+            await guided_login_manager.handle_viewer_message(session_id, msg)
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        pass
+    finally:
+        guided_login_manager.detach_viewer(session_id, websocket)
 
 
 @router.put("/api/tokens/{token_id}")

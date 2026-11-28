@@ -207,7 +207,9 @@
     "引导登录失败: {error}": "引导登录失败: {error}",
     "等待用户在 Chrome 中完成 Google 登录...": "等待用户在 Chrome 中完成 Google 登录...",
     "浏览器窗口已关闭，登录未完成": "浏览器窗口已关闭，登录未完成",
-    "等待登录超时（超过 {0} 秒）": "等待登录超时（超过 {0} 秒）"
+    "等待登录超时（超过 {0} 秒）": "等待登录超时（超过 {0} 秒）",
+    "当前环境未检测到可用 Chrome/Chromium，请使用本地引导登录脚本": "当前环境未检测到可用 Chrome/Chromium，请使用本地引导登录脚本",
+    "等待用户在浏览器中完成 Google 登录...": "等待用户在浏览器中完成 Google 登录..."
   },
   "en": {
     "旧版本的邮箱不匹配报错直接丢弃，不再回显给前端。": "Discard legacy email-mismatch errors instead of returning them to the frontend.",
@@ -417,7 +419,9 @@
     "引导登录失败: {error}": "Guided login failed: {error}",
     "等待用户在 Chrome 中完成 Google 登录...": "Waiting for user to sign in via Chrome...",
     "浏览器窗口已关闭，登录未完成": "Browser window was closed before sign-in completed",
-    "等待登录超时（超过 {0} 秒）": "Guided login timed out after {0} seconds"
+    "等待登录超时（超过 {0} 秒）": "Guided login timed out after {0} seconds",
+    "当前环境未检测到可用 Chrome/Chromium，请使用本地引导登录脚本": "No Chrome/Chromium binary was detected in this environment; use the host guided-login script instead",
+    "等待用户在浏览器中完成 Google 登录...": "Waiting for Google sign-in to complete..."
   },
   "vi": {
     "旧版本的邮箱不匹配报错直接丢弃，不再回显给前端。": "Bỏ qua lỗi không khớp email của phiên bản cũ, không trả về frontend.",
@@ -627,6 +631,8 @@
     "引导登录失败: {error}": "Đăng nhập Google thất bại: {error}",
     "等待用户在 Chrome 中完成 Google 登录...": "Đang chờ bạn hoàn tất đăng nhập Google trong Chrome...",
     "浏览器窗口已关闭，登录未完成": "Cửa sổ trình duyệt đã bị đóng trước khi đăng nhập xong",
-    "等待登录超时（超过 {0} 秒）": "Hết thời gian chờ đăng nhập (quá {0} giây)"
+    "等待登录超时（超过 {0} 秒）": "Hết thời gian chờ đăng nhập (quá {0} giây)",
+    "当前环境未检测到可用 Chrome/Chromium，请使用本地引导登录脚本": "Không tìm thấy trình duyệt Chrome/Chromium trong môi trường này; hãy dùng script đăng nhập trên máy host",
+    "等待用户在浏览器中完成 Google 登录...": "Đang chờ bạn hoàn tất đăng nhập Google..."
   }
 }
