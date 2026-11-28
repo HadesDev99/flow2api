@@ -6,7 +6,8 @@ from functools import lru_cache
 from pathlib import Path
 
 
-SUPPORTED_LANGUAGES = ("zh-CN", "en")
+SUPPORTED_LANGUAGES = ("vi", "en", "zh-CN")
+DEFAULT_LANGUAGE = "vi"
 
 
 def negotiate_language(header: str = "") -> str:
@@ -24,11 +25,13 @@ def negotiate_language(header: str = "") -> str:
                     quality = 0.0
         if not 0 < quality <= 1:
             continue
-        if language == "zh" or language.startswith("zh-"):
+        if language == "vi" or language.startswith("vi-"):
+            choices.append((quality, -index, "vi"))
+        elif language == "zh" or language.startswith("zh-"):
             choices.append((quality, -index, "zh-CN"))
         elif language == "en" or language.startswith("en-"):
             choices.append((quality, -index, "en"))
-    return max(choices)[2] if choices else "zh-CN"
+    return max(choices)[2] if choices else DEFAULT_LANGUAGE
 
 
 @lru_cache(maxsize=1)
@@ -59,10 +62,10 @@ def _patterns():
     )
 
 
-def translate_message(message: str, language: str = "zh-CN", *, _depth: int = 0) -> str:
+def translate_message(message: str, language: str = DEFAULT_LANGUAGE, *, _depth: int = 0) -> str:
     """Translate known messages and nested errors, preserving other parameters."""
     if language not in SUPPORTED_LANGUAGES:
-        language = "zh-CN"
+        language = DEFAULT_LANGUAGE
     catalog = _catalog()[language]
     if message in catalog:
         return catalog[message]

@@ -42,6 +42,7 @@ from ..core.monitoring import build_public_health_snapshot
 from ..services.token_manager import TokenManager
 from ..services.proxy_manager import ProxyManager
 from ..services.concurrency_manager import ConcurrencyManager
+from ..services.guided_login import guided_login_manager
 
 try:
     import httpx
@@ -862,6 +863,26 @@ class ImportTokensRequest(BaseModel):
 
     tokens: List[ImportTokenItem] = Field(min_length=1, max_length=100)
 
+
+class GuidedLoginStartRequest(BaseModel):
+    """Guided Google Flow login session parameters."""
+
+    login_account: Optional[str] = Field(default=None, max_length=254)
+    remark: Optional[str] = Field(default=None, max_length=255)
+    timeout: int = Field(default=300, ge=30, le=900)
+
+    @field_validator("login_account")
+    @classmethod
+    def validate_guided_login_account(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        normalized = value.strip().lower()
+        if not normalized:
+            return None
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", normalized):
+            raise ValueError("login_account must be a valid email address")
+        return normalized
+
     @model_validator(mode="after")
     def validate_unique_accounts(self):
         identities = [
@@ -1143,6 +1164,54 @@ async def add_token(request: AddTokenRequest, token: str = Depends(verify_admin_
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"添加Token失败: {str(e)}")
+
+
+@router.get("/api/tokens/guided-login/capabilities")
+async def get_guided_login_capabilities(token: str = Depends(verify_admin_token)):
+    """Report whether desktop Chrome guided login is available on this server."""
+    return {"success": True, **guided_login_manager.get_capabilities()}
+
+
+@router.post("/api/tokens/guided-login/start")
+async def start_guided_login(
+    request: GuidedLoginStartRequest, token: str = Depends(verify_admin_token)
+):
+    """Launch an isolated Chrome session for manual Google Flow sign-in."""
+    try:
+        session = await guided_login_manager.start_session(
+            token_manager=token_manager,
+            concurrency_manager=concurrency_manager,
+            login_account=request.login_account,
+            remark=request.remark,
+            timeout=request.timeout,
+        )
+        return {"success": True, **session}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"引导登录失败: {str(e)}")
+
+
+@router.get("/api/tokens/guided-login/status/{session_id}")
+async def get_guided_login_status(
+    session_id: str, token: str = Depends(verify_admin_token)
+):
+    """Poll status of an active or finished guided login session."""
+    session = guided_login_manager.get_status(session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="引导登录会话不存在")
+    return {"success": True, **session}
+
+
+@router.post("/api/tokens/guided-login/cancel/{session_id}")
+async def cancel_guided_login(
+    session_id: str, token: str = Depends(verify_admin_token)
+):
+    """Cancel an active guided login session and close its temporary Chrome."""
+    cancelled = await guided_login_manager.cancel_session(session_id)
+    if not cancelled:
+        raise HTTPException(status_code=404, detail="引导登录会话不存在")
+    return {"success": True, "message": "已取消引导登录"}
 
 
 @router.put("/api/tokens/{token_id}")

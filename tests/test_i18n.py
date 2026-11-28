@@ -19,12 +19,13 @@ from src.core.i18n import I18nMiddleware, negotiate_language, translate_message
 @pytest.mark.parametrize(
     ("header", "expected"),
     [
-        ("", "zh-CN"),
+        ("", "vi"),
+        ("vi-VN,vi;q=0.9,en;q=0.8", "vi"),
         ("en-US,en;q=0.9", "en"),
         ("zh-TW,en;q=0.5", "zh-CN"),
         ("zh-CN;q=0.1,en-GB;q=0.8", "en"),
         ("en;q=0,zh;q=0.5", "zh-CN"),
-        ("fr-FR,en;q=invalid", "zh-CN"),
+        ("fr-FR,en;q=invalid", "vi"),
         ("en;q=2,zh-CN", "zh-CN"),
     ],
 )
@@ -36,14 +37,15 @@ def test_catalogs_have_matching_keys_and_interpolation_parameters():
     root = Path(__file__).resolve().parents[1] / "static" / "locales"
     for path in [*root.glob("*.json"), root.parents[1] / "extension" / "locales.json"]:
         catalog = json.loads(path.read_text(encoding="utf-8"))
-        assert catalog["zh-CN"].keys() == catalog["en"].keys(), path.name
-        for language in ("zh-CN", "en"):
+        assert catalog["zh-CN"].keys() == catalog["en"].keys() == catalog["vi"].keys(), path.name
+        for language in ("zh-CN", "en", "vi"):
             for key, translation in catalog[language].items():
                 assert sorted(re.findall(r"\{\w+\}", key)) == sorted(
                     re.findall(r"\{\w+\}", translation)
                 ), (path.name, language, key)
-        for key, translation in catalog["en"].items():
-            assert not re.search(r"[\u4e00-\u9fff]", translation), (path.name, key)
+        for language in ("en", "vi"):
+            for key, translation in catalog[language].items():
+                assert not re.search(r"[\u4e00-\u9fff]", translation), (path.name, language, key)
 
 
 def test_translation_preserves_interpolated_values_and_unknown_diagnostics():
@@ -82,7 +84,12 @@ def test_nested_errors_translate_without_changing_other_parameters():
 
 @pytest.mark.parametrize("path", ["/v1/models", "/v1beta/models", "/models"])
 @pytest.mark.parametrize(
-    ("language", "message"), [("en", "Invalid API key"), ("zh-CN", "API Key 无效")]
+    ("language", "message"),
+    [
+        ("vi", "API Key không hợp lệ"),
+        ("en", "Invalid API key"),
+        ("zh-CN", "API Key 无效"),
+    ],
 )
 def test_model_list_aliases_localize_authentication_errors(path, language, message):
     app = FastAPI()

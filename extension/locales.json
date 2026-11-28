@@ -36,5 +36,24 @@
     "保存失败：{error}": "Unable to save settings: {error}",
     "已保存，后台连接会自动重连。": "Settings saved. The background connection will reconnect automatically.",
     "语言偏好保存失败：{error}": "Unable to save language preference: {error}"
+  },
+  "vi": {
+    "Flow2API Captcha Worker Settings": "Cài đặt Flow2API Captcha Worker",
+    "界面语言": "Ngôn ngữ giao diện",
+    "给当前浏览器实例设置一个独立的路由键，Flow2API 后端就能把对应账号的验证码请求固定发到这个实例。": "Gán cho trình duyệt này một Route Key riêng để backend Flow2API gửi đúng yêu cầu captcha của tài khoản tương ứng về đây.",
+    "Route Key": "Route Key",
+    "Client Label": "Tên Client",
+    "WebSocket URL": "WebSocket URL",
+    "例如 9223": "Ví dụ: 9223",
+    "例如 browser-9223": "Ví dụ: browser-9223",
+    "管理后台里的 API Key": "API Key trong trang quản trị",
+    "保存": "Lưu",
+    "管理台 token 里填写同样的": "Nhập cùng giá trị",
+    "，比如 9223 对 9223。后端会使用 API Key 校验 WebSocket 连接。": " trong cài đặt token (ví dụ đều là 9223). Backend sẽ xác thực kết nối WebSocket bằng API Key.",
+    "WebSocket URL 必须以 ws:// 或 wss:// 开头。": "WebSocket URL phải bắt đầu bằng ws:// hoặc wss://.",
+    "请填写 Flow2API API Key。": "Vui lòng nhập Flow2API API Key.",
+    "保存失败：{error}": "Lưu thất bại: {error}",
+    "已保存，后台连接会自动重连。": "Đã lưu, kết nối nền sẽ tự động kết nối lại.",
+    "语言偏好保存失败：{error}": "Lưu tùy chọn ngôn ngữ thất bại: {error}"
   }
 }

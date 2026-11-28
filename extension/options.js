@@ -6,12 +6,12 @@ const DEFAULT_SETTINGS = {
 };
 
 const $ = (id) => document.getElementById(id);
-let locale = "zh-CN";
+let locale = "vi";
 let translations = {};
 let statusMessage = null;
 
 function translate(source, params = {}) {
-  const message = translations[locale]?.[source] || source;
+  const message = translations[locale]?.[source] || translations["vi"]?.[source] || source;
   return message.replace(/\{(\w+)\}/g, (match, key) =>
     Object.prototype.hasOwnProperty.call(params, key) ? String(params[key]) : match);
 }
@@ -45,9 +45,10 @@ async function loadLanguage() {
     .catch(() => ({}));
   const [settings, messages] = await Promise.all([stored, catalog]);
   translations = messages;
-  const candidates = [settings.uiLanguage, ...(navigator.languages || [navigator.language])];
-  const language = candidates.find((value) => /^(zh|en)(-|$)/i.test(value || ""));
-  locale = /^en(-|$)/i.test(language || "") ? "en" : "zh-CN";
+  const saved = settings.uiLanguage || "";
+  if (/^en(-|$)/i.test(saved)) locale = "en";
+  else if (/^zh(-|$)/i.test(saved)) locale = "zh-CN";
+  else locale = "vi";
   renderLanguage();
 }
 
@@ -117,7 +118,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   loadSettings();
   $("saveBtn").addEventListener("click", saveSettings);
   $("language").addEventListener("change", () => {
-    locale = $("language").value === "en" ? "en" : "zh-CN";
+    const selected = $("language").value;
+    locale = selected === "en" ? "en" : (selected === "zh-CN" ? "zh-CN" : "vi");
     renderLanguage();
     chrome.storage.local.set({ uiLanguage: locale }, () => {
       if (chrome.runtime.lastError) {

@@ -3,9 +3,10 @@
     'use strict';
 
     const storageKey = 'flow2api.language';
-    const supported = ['zh-CN', 'en'];
-    const messages = { 'zh-CN': Object.create(null), en: Object.create(null) };
-    const errorMessages = { 'zh-CN': Object.create(null), en: Object.create(null) };
+    const defaultLocale = 'vi';
+    const supported = ['vi', 'en', 'zh-CN'];
+    const messages = { vi: Object.create(null), en: Object.create(null), 'zh-CN': Object.create(null) };
+    const errorMessages = { vi: Object.create(null), en: Object.create(null), 'zh-CN': Object.create(null) };
     const bindings = new WeakMap();
     const messageBindings = new WeakMap();
     const errorBindings = new WeakMap();
@@ -16,6 +17,7 @@
 
     function normalize(language) {
         const value = String(language || '').toLowerCase();
+        if (/^vi(?:-|$)/.test(value)) return 'vi';
         if (/^zh(?:-|$)/.test(value)) return 'zh-CN';
         if (/^en(?:-|$)/.test(value)) return 'en';
         return null;
@@ -26,11 +28,7 @@
             const saved = normalize(localStorage.getItem(storageKey));
             if (saved) return saved;
         } catch (_) { /* Storage can be disabled by the browser. */ }
-        for (const language of navigator.languages || [navigator.language]) {
-            const match = normalize(language);
-            if (match) return match;
-        }
-        return 'zh-CN';
+        return defaultLocale;
     }
 
     let locale = preferredLanguage();
@@ -43,14 +41,14 @@
 
     function t(source, params = {}) {
         const text = String(source ?? '');
-        const translated = messages[locale][text] ?? messages['zh-CN'][text] ?? text;
+        const translated = messages[locale][text] ?? messages[defaultLocale][text] ?? messages['zh-CN'][text] ?? text;
         return interpolate(translated, params);
     }
 
     function indexMessages(catalog, aliasMap) {
         const variants = [];
         for (const source of Object.keys(catalog['zh-CN'])) {
-            for (const text of new Set([source, catalog['zh-CN'][source], catalog.en[source]])) {
+            for (const text of new Set([source, catalog.vi[source], catalog['zh-CN'][source], catalog.en[source]])) {
                 if (typeof text !== 'string') continue;
                 if (/\{\w+\}/.test(text)) variants.push({ source, text });
                 else if (!aliasMap.has(text)) aliasMap.set(text, source);
@@ -74,7 +72,7 @@
 
     function translateKnown(message, catalog, aliasMap, matchers, depth = 0) {
         const text = String(message ?? '');
-        const translate = (source, params = {}) => interpolate(catalog[locale][source] ?? catalog['zh-CN'][source] ?? source, params);
+        const translate = (source, params = {}) => interpolate(catalog[locale][source] ?? catalog[defaultLocale][source] ?? catalog['zh-CN'][source] ?? source, params);
         if (Object.prototype.hasOwnProperty.call(catalog[locale], text)) return translate(text);
         if (aliasMap.has(text)) return translate(aliasMap.get(text));
         if (text.length > 8192) return text;
